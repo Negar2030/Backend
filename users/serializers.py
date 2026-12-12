@@ -86,7 +86,6 @@ class GoogleAuthSerializer(serializers.Serializer):
 
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
-    redirect_url = serializers.URLField(required=False, allow_blank=True)
 
     def validate_email(self, value):
         return value.strip().lower()

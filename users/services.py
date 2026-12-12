@@ -208,17 +208,17 @@ def verify_password_reset_token(uidb64, token):
     return None, False
 
 
-def send_password_reset_email(user, redirect_url=None):
+def send_password_reset_email(user):
     """
     Build secure reset link and send email notification to user.
+
+    The destination always comes from the configured FRONTEND_URL, so clients
+    cannot choose the host that appears in the reset link.
     """
     uid, token = generate_password_reset_token(user)
 
-    if redirect_url:
-        base_url = redirect_url
-    else:
-        frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173').rstrip('/')
-        base_url = f"{frontend_url}/reset-password"
+    frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173').rstrip('/')
+    base_url = f"{frontend_url}/reset-password"
 
     delimiter = '&' if '?' in base_url else '?'
     reset_url = f"{base_url}{delimiter}uid={uid}&token={token}"

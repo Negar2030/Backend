@@ -222,13 +222,14 @@ Initiates a password reset request by sending a secure one-time reset link to th
 
 ```json
 {
-  "email": "user@example.com",
-  "redirect_url": "http://localhost:5173/reset-password"
+  "email": "user@example.com"
 }
 ```
 
 - `email` (Required): The email of the account to reset.
-- `redirect_url` (Optional): Custom frontend URL where the user will be directed. If omitted, defaults to `${FRONTEND_URL}/reset-password`.
+
+The reset link is always built from the backend setting `FRONTEND_URL`
+(`${FRONTEND_URL}/reset-password`); the client cannot supply a redirect host.
 
 **Success Response:** `200 OK`
 

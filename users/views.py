@@ -222,11 +222,10 @@ class PasswordResetRequestView(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         email = serializer.validated_data['email']
-        redirect_url = serializer.validated_data.get('redirect_url')
 
         user = User.objects.filter(email__iexact=email, is_active=True).first()
         if user:
-            send_password_reset_email(user, redirect_url=redirect_url)
+            send_password_reset_email(user)
 
         return Response(
             {
