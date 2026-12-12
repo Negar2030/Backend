@@ -1112,12 +1112,14 @@ POST /api/users/password-reset/
 
 ```json
 {
-  "email": "user@example.com",
-  "redirect_url": "http://localhost:5173/reset-password"
+  "email": "user@example.com"
 }
 ```
 
-`redirect_url` is optional.
+- `email` (Required): The email of the account to reset.
+
+The reset link is always built from the backend setting `FRONTEND_URL`
+(`${FRONTEND_URL}/reset-password`); the client cannot supply a redirect host.
 
 The endpoint returns a generic success response regardless of whether the email belongs to an existing account. This prevents account enumeration.
 

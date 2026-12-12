@@ -1,6 +1,7 @@
 import re
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase, RequestFactory
@@ -771,19 +772,23 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("email", response.json())
 
-    def test_request_reset_custom_redirect_url(self):
-        custom_url = "https://myapp.com/auth/new-password"
+    def test_request_reset_uses_configured_frontend_url(self):
         response = self.client.post(
             self.endpoint,
             {
                 "email": "reset.user@example.com",
-                "redirect_url": custom_url,
+                # Unknown fields such as redirect_url must be ignored.
+                "redirect_url": "https://evil.example.com/new-password",
             },
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn(custom_url, mail.outbox[0].body)
+        self.assertIn(
+            f"{settings.FRONTEND_URL}/reset-password?uid=",
+            mail.outbox[0].body,
+        )
+        self.assertNotIn("evil.example.com", mail.outbox[0].body)
 
 
 class PasswordResetValidateTests(TestCase):
