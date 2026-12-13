@@ -831,10 +831,14 @@ Returns membership requests submitted by the authenticated user. Users can only 
 
 | Parameter | Description |
 |---|---|
-| `status` | Filter by request status |
+| `status` | Filter by request status: `pending`, `accepted`, or `rejected` |
 | `project` | Filter by project public UUID |
 | `search` | Search project title, project creator username, or request message |
 | `ordering` | Order by `created_at`, `status`, or `project__title` |
+
+Invalid `status` values and malformed `project` UUIDs return `400 Bad Request`.
+A well-formed project UUID that does not match any project returns an empty
+result set.
 
 Default ordering:
 
@@ -842,7 +846,7 @@ Default ordering:
 -created_at
 ```
 
-Pagination is enabled and uses the same response structure as the incoming requests endpoint.
+Pagination is enabled and uses the same response structure as the incoming requests endpoint. The default page size is 10 and `page_size` can go up to a maximum of 100.
 
 **Example Requests:**
 
