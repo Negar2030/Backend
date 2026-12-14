@@ -29,6 +29,20 @@ class ChatAPITests(TestCase):
             capacity=5,
         )
 
+    def test_start_conversation_with_public_ids(self):
+        from users.models import Profile
+        profile = Profile.objects.create(user=self.user2, name="Bob")
+        payload = {
+            "recipient_public_id": str(profile.public_id),
+            "project_public_id": str(self.project.public_id),
+        }
+        response = self.client.post(
+            "/api/chat/conversations/", payload, content_type="application/json", **self.auth_headers1,
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["other_participant"]["username"], "bob")
+        self.assertEqual(response.json()["project"]["title"], "AI Collaboration Engine")
+
     def test_start_conversation_success(self):
         payload = {
             "recipient_id": self.user2.id,

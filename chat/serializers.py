@@ -101,18 +101,36 @@ class ConversationListSerializer(serializers.ModelSerializer):
 
 
 class CreateConversationSerializer(serializers.Serializer):
-    recipient_id = serializers.IntegerField(required=True)
+    # The frontend only sees public UUIDs (profile.public_id, project.public_id),
+    # so each side can be given either as a numeric id or as a public_id.
+    recipient_id = serializers.IntegerField(required=False)
+    recipient_public_id = serializers.UUIDField(required=False)
     project_id = serializers.IntegerField(required=False, allow_null=True)
+    project_public_id = serializers.UUIDField(required=False, allow_null=True)
 
-    def validate_recipient_id(self, value):
-        if not User.objects.filter(id=value, is_active=True).exists():
-            raise serializers.ValidationError("Recipient user does not exist or is inactive.")
-        return value
+    def validate(self, attrs):
+        recipient_id = attrs.get('recipient_id')
+        recipient_public_id = attrs.get('recipient_public_id')
+        if recipient_id is None and recipient_public_id is None:
+            raise serializers.ValidationError({"recipient_id": "Give recipient_id or recipient_public_id."})
+        if recipient_id is None:
+            recipient_id = (
+                User.objects.filter(profile__public_id=recipient_public_id, is_active=True)
+                .values_list('id', flat=True).first()
+            )
+        if recipient_id is None or not User.objects.filter(id=recipient_id, is_active=True).exists():
+            raise serializers.ValidationError({"recipient_id": "Recipient user does not exist or is inactive."})
 
-    def validate_project_id(self, value):
-        if value is not None and not Project.objects.filter(id=value).exists():
-            raise serializers.ValidationError("Project does not exist.")
-        return value
+        project_id = attrs.get('project_id')
+        project_public_id = attrs.get('project_public_id')
+        if project_id is None and project_public_id is not None:
+            project_id = Project.objects.filter(public_id=project_public_id).values_list('id', flat=True).first()
+            if project_id is None:
+                raise serializers.ValidationError({"project_id": "Project does not exist."})
+        elif project_id is not None and not Project.objects.filter(id=project_id).exists():
+            raise serializers.ValidationError({"project_id": "Project does not exist."})
+
+        return {'recipient_id': recipient_id, 'project_id': project_id}
 
 
 class SendMessageSerializer(serializers.Serializer):
