@@ -205,10 +205,25 @@ DEFAULT_FROM_EMAIL = os.getenv(
 PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT') or 86400)
 
 
-CORS_ALLOWED_ORIGINS = [
+def _csv_origins(env_name, default_values):
+    raw = os.getenv(env_name, '').strip()
+    source = raw.split(',') if raw else default_values
+    return [item.strip().rstrip('/') for item in source if item.strip()]
+
+
+_DEFAULT_FRONTEND_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://tribe.fpna.ir:3000",
+    "https://tribe.fpna.ir:3000",
+    "https://tribe.fpna.ir",
+    "http://tribe.fpna.ir",
 ]
+
+CORS_ALLOWED_ORIGINS = _csv_origins('CORS_ALLOWED_ORIGINS', _DEFAULT_FRONTEND_ORIGINS)
+CSRF_TRUSTED_ORIGINS = _csv_origins('CSRF_TRUSTED_ORIGINS', _DEFAULT_FRONTEND_ORIGINS)
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -269,3 +284,8 @@ GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '').strip()
 GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '').strip()
 GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', 'http://127.0.0.1:8000/api/users/google/callback/').strip()
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173').strip().rstrip('/')
+if FRONTEND_URL.startswith(('http://', 'https://')):
+    if FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
+    if FRONTEND_URL not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(FRONTEND_URL)
