@@ -531,6 +531,39 @@ class MyProfileManageTests(TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_create_profile_allows_own_username_and_rejects_others(self):
+        User.objects.create_user(
+            username="taken_other",
+            email="other@example.com",
+            password="securePassword123",
+        )
+        bad_res = self.client.post(
+            "/api/users/me/profile/",
+            {
+                "username": "taken_other",
+                "name": "My Profile Name",
+                "job_title": "Backend Engineer",
+                "skills": ["Python"],
+            },
+            content_type="application/json",
+            **self.auth_headers,
+        )
+        self.assertEqual(bad_res.status_code, 400)
+
+        ok_res = self.client.post(
+            "/api/users/me/profile/",
+            {
+                "username": self.user.username,
+                "name": "My Profile Name",
+                "job_title": "Backend Engineer",
+                "skills": ["Python"],
+            },
+            content_type="application/json",
+            **self.auth_headers,
+        )
+        self.assertEqual(ok_res.status_code, 201)
+        self.assertEqual(ok_res.json()["username"], self.user.username)
+
     def test_get_and_patch_own_profile_fields(self):
         skill = ProfileSkill.objects.create(name="Python")
         profile = Profile.objects.create(
