@@ -246,10 +246,14 @@ class ProfileSerializer(serializers.ModelSerializer):
             username__iexact=value
         )
 
-        if self.instance:
-            existing_users = existing_users.exclude(
-                pk=self.instance.user_id
-            )
+        request = self.context.get("request")
+        current_user_id = (
+            self.instance.user_id
+            if self.instance
+            else getattr(getattr(request, "user", None), "pk", None)
+        )
+        if current_user_id is not None:
+            existing_users = existing_users.exclude(pk=current_user_id)
 
         if existing_users.exists():
             raise serializers.ValidationError(
