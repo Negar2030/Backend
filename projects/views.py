@@ -131,7 +131,5 @@ class ProjectMemberDetailView(generics.DestroyAPIView):
             project.status = Project.STATUS_OPEN
             project.save(update_fields=['status', 'updated_at'])
 
-        return Response(
-            {"message": "Member removed from project successfully."},
-            status=status.HTTP_204_NO_CONTENT,
-        )
+        # HTTP 204 must carry an empty body so reverse proxies do not fail framing.
+        return Response(status=status.HTTP_204_NO_CONTENT)
