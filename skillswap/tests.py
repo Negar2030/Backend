@@ -617,3 +617,30 @@ class SkillSwapAPITests(APITestCase):
             response.status_code,
             status.HTTP_404_NOT_FOUND
         )
+
+    def test_filter_people_by_multiple_comma_separated_skills(self):
+        third_user = User.objects.create_user(
+            username='user3',
+            email='user3@example.com',
+            password='TestPassword123!'
+        )
+        django_mentor = self.create_profile(
+            self.user,
+            open_to_mentoring=True,
+            mentoring_skills=['Django']
+        )
+        figma_seeker = self.create_profile(self.other_user)
+        self.create_entry(user=self.other_user, skill_name='Figma')
+        unrelated_mentor = self.create_profile(
+            third_user,
+            open_to_mentoring=True,
+            mentoring_skills=['Go']
+        )
+
+        response = self.client.get(self.people_url, {'skill': 'Django,Figma'})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        returned_usernames = {item['username'] for item in response.data['results']}
+        self.assertIn(self.user.username, returned_usernames)
+        self.assertIn(self.other_user.username, returned_usernames)
+        self.assertNotIn(third_user.username, returned_usernames)
