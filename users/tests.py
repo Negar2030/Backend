@@ -1,6 +1,7 @@
 import re
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase, RequestFactory
@@ -530,6 +531,39 @@ class MyProfileManageTests(TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_create_profile_allows_own_username_and_rejects_others(self):
+        User.objects.create_user(
+            username="taken_other",
+            email="other@example.com",
+            password="securePassword123",
+        )
+        bad_res = self.client.post(
+            "/api/users/me/profile/",
+            {
+                "username": "taken_other",
+                "name": "My Profile Name",
+                "job_title": "Backend Engineer",
+                "skills": ["Python"],
+            },
+            content_type="application/json",
+            **self.auth_headers,
+        )
+        self.assertEqual(bad_res.status_code, 400)
+
+        ok_res = self.client.post(
+            "/api/users/me/profile/",
+            {
+                "username": self.user.username,
+                "name": "My Profile Name",
+                "job_title": "Backend Engineer",
+                "skills": ["Python"],
+            },
+            content_type="application/json",
+            **self.auth_headers,
+        )
+        self.assertEqual(ok_res.status_code, 201)
+        self.assertEqual(ok_res.json()["username"], self.user.username)
+
     def test_get_and_patch_own_profile_fields(self):
         skill = ProfileSkill.objects.create(name="Python")
         profile = Profile.objects.create(
@@ -542,6 +576,7 @@ class MyProfileManageTests(TestCase):
         get_res = self.client.get("/api/users/profile/", **self.auth_headers)
         self.assertEqual(get_res.status_code, 200)
         self.assertEqual(get_res.json()["skills"], ["Python"])
+        self.assertIsNone(get_res.json()["avatar"])
 
         payload = {
             "name": "Updated Name",
@@ -771,19 +806,23 @@ class PasswordResetRequestTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("email", response.json())
 
-    def test_request_reset_custom_redirect_url(self):
-        custom_url = "https://myapp.com/auth/new-password"
+    def test_request_reset_uses_configured_frontend_url(self):
         response = self.client.post(
             self.endpoint,
             {
                 "email": "reset.user@example.com",
-                "redirect_url": custom_url,
+                # Unknown fields such as redirect_url must be ignored.
+                "redirect_url": "https://evil.example.com/new-password",
             },
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn(custom_url, mail.outbox[0].body)
+        self.assertIn(
+            f"{settings.FRONTEND_URL}/reset-password?uid=",
+            mail.outbox[0].body,
+        )
+        self.assertNotIn("evil.example.com", mail.outbox[0].body)
 
 
 class PasswordResetValidateTests(TestCase):

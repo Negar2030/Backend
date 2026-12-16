@@ -145,14 +145,7 @@ class DefaultAvatarField(serializers.ImageField):
 
     def to_representation(self, value):
         if not value:
-            request = self.context.get('request')
-
-            url = static('images/default-avatar.jpg')
-
-            if request:
-                return request.build_absolute_uri(url)
-
-            return url
+            return None
 
         return super().to_representation(value)
 
@@ -246,10 +239,14 @@ class ProfileSerializer(serializers.ModelSerializer):
             username__iexact=value
         )
 
-        if self.instance:
-            existing_users = existing_users.exclude(
-                pk=self.instance.user_id
-            )
+        request = self.context.get("request")
+        current_user_id = (
+            self.instance.user_id
+            if self.instance
+            else getattr(getattr(request, "user", None), "pk", None)
+        )
+        if current_user_id is not None:
+            existing_users = existing_users.exclude(pk=current_user_id)
 
         if existing_users.exists():
             raise serializers.ValidationError(
@@ -651,7 +648,6 @@ class PublicPartnerSerializer(serializers.ModelSerializer):
 
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField(required=True)
-    redirect_url = serializers.URLField(required=False, allow_blank=True)
 
     def validate_email(self, value):
         return value.strip().lower()

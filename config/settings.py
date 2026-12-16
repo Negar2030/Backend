@@ -71,10 +71,13 @@ INSTALLED_APPS = [
     'projects',
     'applications',
     'chat',
+    'skillswap',
+    'support',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -177,6 +180,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
@@ -192,17 +196,38 @@ EMAIL_BACKEND = os.getenv(
     'EMAIL_BACKEND',
     'django.core.mail.backends.console.EmailBackend'
 )
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com').strip()
+EMAIL_PORT = int(os.getenv('EMAIL_PORT') or 465)
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'False').strip().lower() == 'true'
+EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'True').strip().lower() == 'true'
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv(
     'DEFAULT_FROM_EMAIL',
     'Tribe Support <noreply@tribe.local>'
 )
-PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT', '86400'))
+PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT') or 86400)
 
 
-CORS_ALLOWED_ORIGINS = [
+def _csv_origins(env_name, default_values):
+    raw = os.getenv(env_name, '').strip()
+    source = raw.split(',') if raw else default_values
+    return [item.strip().rstrip('/') for item in source if item.strip()]
+
+
+_DEFAULT_FRONTEND_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://tribe.fpna.ir:3000",
+    "https://tribe.fpna.ir:3000",
+    "https://tribe.fpna.ir",
+    "http://tribe.fpna.ir",
 ]
+
+CORS_ALLOWED_ORIGINS = _csv_origins('CORS_ALLOWED_ORIGINS', _DEFAULT_FRONTEND_ORIGINS)
+CSRF_TRUSTED_ORIGINS = _csv_origins('CSRF_TRUSTED_ORIGINS', _DEFAULT_FRONTEND_ORIGINS)
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -262,4 +287,9 @@ else:
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '').strip()
 GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '').strip()
 GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', 'http://127.0.0.1:8000/api/users/google/callback/').strip()
-FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173').strip()
+FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:3000').strip().rstrip('/')
+if FRONTEND_URL.startswith(('http://', 'https://')):
+    if FRONTEND_URL not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(FRONTEND_URL)
+    if FRONTEND_URL not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(FRONTEND_URL)

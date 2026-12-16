@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 
 from rest_framework import generics, permissions, status
@@ -83,6 +85,8 @@ class MembershipRequestSentListView(generics.ListAPIView):
 
     ordering = ['-created_at']
 
+    VALID_STATUSES = {choice[0] for choice in MembershipRequest.STATUS_CHOICES}
+
     def get_queryset(self):
         queryset = MembershipRequest.objects.filter(
             user=self.request.user
@@ -96,13 +100,28 @@ class MembershipRequestSentListView(generics.ListAPIView):
         req_status = self.request.query_params.get('status')
 
         if req_status:
+            if req_status not in self.VALID_STATUSES:
+                raise ValidationError({
+                    'status': (
+                        "Invalid status. Allowed values: "
+                        f"{', '.join(sorted(self.VALID_STATUSES))}."
+                    )
+                })
+
             queryset = queryset.filter(status=req_status)
 
         project_public_id = self.request.query_params.get('project')
 
         if project_public_id:
+            try:
+                project_uuid = uuid.UUID(str(project_public_id))
+            except (TypeError, ValueError):
+                raise ValidationError({
+                    'project': 'Invalid project public ID.'
+                })
+
             queryset = queryset.filter(
-                project__public_id=project_public_id
+                project__public_id=project_uuid
             )
 
         return queryset
@@ -137,10 +156,8 @@ class MembershipRequestCancelView(generics.DestroyAPIView):
         instance = self.get_object()
         instance.delete()
 
-        return Response(
-            {"message": "Membership request cancelled successfully."},
-            status=status.HTTP_204_NO_CONTENT,
-        )
+        # HTTP 204 must carry an empty body so reverse proxies do not fail framing.
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MembershipStatsView(APIView):
