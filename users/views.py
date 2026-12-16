@@ -218,6 +218,12 @@ class LogoutView(APIView):
         try:
             blacklist_refresh_token(serializer.validated_data["refresh"])
         except TokenError as exc:
+            # Repeated logout on an already-blacklisted token is idempotent.
+            if "blacklist" in str(exc).lower() or "expired" in str(exc).lower():
+                return Response(
+                    {"message": "Successfully logged out."},
+                    status=status.HTTP_200_OK,
+                )
             return Response(
                 {"detail": str(exc)},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -305,6 +311,19 @@ class GoogleLoginRedirectView(APIView):
             return Response(
                 {"auth_url": auth_url},
                 status=status.HTTP_200_OK,
+            )
+
+        client_id = getattr(settings, "GOOGLE_CLIENT_ID", "").strip()
+        client_secret = getattr(settings, "GOOGLE_CLIENT_SECRET", "").strip()
+        if not client_id or not client_secret:
+            frontend_url = getattr(
+                settings,
+                "FRONTEND_URL",
+                "http://localhost:3000",
+            ).rstrip("/")
+            msg = "Google OAuth credentials are not configured on this server yet."
+            return HttpResponseRedirect(
+                f"{frontend_url}/login?error={urllib.parse.quote(msg)}"
             )
 
         return HttpResponseRedirect(auth_url)

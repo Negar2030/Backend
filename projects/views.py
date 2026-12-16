@@ -1,11 +1,14 @@
+from django.contrib.auth import get_user_model
 from django.db import models
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 
 from rest_framework import generics, serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.filters import SearchFilter, OrderingFilter
-from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly
+from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .models import Project, Skill, ProjectMember
 from .permissions import IsCreatorOrReadOnly
@@ -133,3 +136,31 @@ class ProjectMemberDetailView(generics.DestroyAPIView):
 
         # HTTP 204 must carry an empty body so reverse proxies do not fail framing.
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PublicProjectStatsView(APIView):
+    """
+    Real database counts for the public landing page (no mock numbers).
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        User = get_user_model()
+        type_rows = Project.objects.values('project_type').annotate(total=Count('id'))
+        type_counts = {key: 0 for key, _ in Project.PROJECT_TYPE_CHOICES}
+        for row in type_rows:
+            key = row['project_type'] or Project.PROJECT_TYPE_OTHER
+            type_counts[key] = type_counts.get(key, 0) + row['total']
+
+        return Response(
+            {
+                'open_projects': Project.objects.filter(status=Project.STATUS_OPEN).count(),
+                'closed_projects': Project.objects.filter(status=Project.STATUS_CLOSED).count(),
+                'total_projects': Project.objects.count(),
+                'total_users': User.objects.filter(is_active=True).count(),
+                'total_skills': Skill.objects.count(),
+                'total_memberships': ProjectMember.objects.count(),
+                'project_types': type_counts,
+            },
+            status=status.HTTP_200_OK,
+        )

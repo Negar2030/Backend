@@ -6,12 +6,14 @@ from .views import (
     ExploreProjectsView,
     ProjectMembersView,
     ProjectMemberDetailView,
+    PublicProjectStatsView,
 )
 
 urlpatterns = [
     path('', ProjectListCreateView.as_view(), name='project-list-create'),
     path('my/', MyProjectsView.as_view(), name='my-projects'),
     path('explore/', ExploreProjectsView.as_view(), name='project-explore'),
+    path('public-stats/', PublicProjectStatsView.as_view(), name='project-public-stats'),
     path(
         '<uuid:public_id>/',
         ProjectDetailView.as_view(),
