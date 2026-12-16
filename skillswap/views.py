@@ -103,16 +103,17 @@ class SkillSwapPeopleListView(generics.GenericAPIView):
             )
 
         if skill:
-            users = users.filter(
-                Q(
+            skill_names = [s.strip() for s in skill.split(',') if s.strip()]
+            skill_q = Q()
+            for skill_name in skill_names:
+                skill_q |= Q(
                     profile__open_to_mentoring=True,
-                    profile__mentoring_skills__name__iexact=skill
-                ) |
-                Q(
+                    profile__mentoring_skills__name__iexact=skill_name
+                ) | Q(
                     skillswap_entries__is_active=True,
-                    skillswap_entries__skill_name__iexact=skill
+                    skillswap_entries__skill_name__iexact=skill_name
                 )
-            )
+            users = users.filter(skill_q)
 
         users = users.distinct()
 
