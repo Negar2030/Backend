@@ -76,13 +76,15 @@ class ExploreProjectsView(generics.ListAPIView):
 
         queryset = queryset.filter(status=status)
 
-        skill_name = self.request.query_params.get('skill')
-        if skill_name:
-            skill_name = skill_name.strip()
+        raw_skills = self.request.query_params.get('skill')
+        if raw_skills:
+            skill_names = [s.strip() for s in raw_skills.split(',') if s.strip()]
+            if skill_names:
+                skill_query = models.Q()
+                for name in skill_names:
+                    skill_query |= models.Q(skills__name__iexact=name)
 
-            queryset = queryset.filter(
-                skills__name__iexact=skill_name
-            ).distinct()
+                queryset = queryset.filter(skill_query).distinct()
 
         return queryset
 
