@@ -576,6 +576,7 @@ class MyProfileManageTests(TestCase):
         get_res = self.client.get("/api/users/profile/", **self.auth_headers)
         self.assertEqual(get_res.status_code, 200)
         self.assertEqual(get_res.json()["skills"], ["Python"])
+        self.assertIsNone(get_res.json()["avatar"])
 
         payload = {
             "name": "Updated Name",

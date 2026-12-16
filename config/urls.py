@@ -27,6 +27,7 @@ urlpatterns = [
     path('api/projects/', include('projects.urls')),
     path('api-auth/', include('rest_framework.urls')),
     path('api/skillswap/', include('skillswap.urls')),
+    path('api/site/', include('support.urls')),
 ]
 
 if settings.DEBUG:

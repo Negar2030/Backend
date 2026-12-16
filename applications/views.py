@@ -156,10 +156,8 @@ class MembershipRequestCancelView(generics.DestroyAPIView):
         instance = self.get_object()
         instance.delete()
 
-        return Response(
-            {"message": "Membership request cancelled successfully."},
-            status=status.HTTP_204_NO_CONTENT,
-        )
+        # HTTP 204 must carry an empty body so reverse proxies do not fail framing.
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MembershipStatsView(APIView):

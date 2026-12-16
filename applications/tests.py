@@ -261,6 +261,7 @@ class MembershipRequestTests(TestCase):
         response = self.client.delete(f"/api/applications/requests/{req.public_id}/cancel/")
 
         self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.content, b"")
         self.assertFalse(MembershipRequest.objects.filter(id=req.id).exists())
 
     def test_applicant_cannot_withdraw_accepted_request(self):
@@ -332,6 +333,7 @@ class MembershipRequestTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.content, b"")
         self.assertFalse(ProjectMember.objects.filter(id=member.id).exists())
 
         self.project.refresh_from_db()
@@ -346,6 +348,7 @@ class MembershipRequestTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 204)
+        self.assertEqual(response.content, b"")
         self.assertFalse(ProjectMember.objects.filter(id=member.id).exists())
 
     def test_unauthorized_user_cannot_remove_member(self):

@@ -145,14 +145,7 @@ class DefaultAvatarField(serializers.ImageField):
 
     def to_representation(self, value):
         if not value:
-            request = self.context.get('request')
-
-            url = static('images/default-avatar.jpg')
-
-            if request:
-                return request.build_absolute_uri(url)
-
-            return url
+            return None
 
         return super().to_representation(value)
 
