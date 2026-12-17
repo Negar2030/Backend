@@ -198,15 +198,21 @@ EMAIL_BACKEND = os.getenv(
     'EMAIL_BACKEND',
     'django.core.mail.backends.console.EmailBackend'
 )
-EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com').strip()
-EMAIL_PORT = int(os.getenv('EMAIL_PORT') or 465)
-EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'False').strip().lower() == 'true'
-EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'True').strip().lower() == 'true'
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp-relay.brevo.com').strip()
+EMAIL_PORT = int(os.getenv('EMAIL_PORT') or 587)
+_tls_env = os.getenv('EMAIL_USE_TLS', '').strip().lower()
+_ssl_env = os.getenv('EMAIL_USE_SSL', '').strip().lower()
+if _tls_env or _ssl_env:
+    EMAIL_USE_TLS = _tls_env == 'true'
+    EMAIL_USE_SSL = _ssl_env == 'true' and not EMAIL_USE_TLS
+else:
+    EMAIL_USE_SSL = EMAIL_PORT == 465
+    EMAIL_USE_TLS = EMAIL_PORT != 465
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv(
     'DEFAULT_FROM_EMAIL',
-    'Tribe Support <noreply@tribe.local>'
+    'Tribe Support <noreply@tribe.fpna.ir>'
 )
 PASSWORD_RESET_TIMEOUT = int(os.getenv('PASSWORD_RESET_TIMEOUT') or 86400)
 
