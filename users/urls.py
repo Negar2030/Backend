@@ -30,6 +30,6 @@ urlpatterns = [
     path("profile/completion/", views.ProfileCompletionView.as_view(), name="user-profile-completion"),
 
     # Public user & profile endpoints
-    path("<uuid:public_id>/", views.UserDetailView.as_view(), name="user-detail"),
+    path("<uuid:public_id>/", views.PublicProfileDetailView.as_view(), name="user-detail"),
     path("<uuid:public_id>/profile/", views.PublicProfileDetailView.as_view(), name="user-public-profile"),
 ]

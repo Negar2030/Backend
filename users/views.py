@@ -493,21 +493,6 @@ class PublicProfileDetailView(generics.RetrieveAPIView):
             user__is_active=True,
         )
 
-
-class UserDetailView(generics.RetrieveAPIView):
-    """
-    Retrieve public profile details by profile UUID.
-    """
-    permission_classes = [AllowAny]
-    serializer_class = PublicPartnerSerializer
-
-    def get_object(self):
-        return get_object_or_404(
-            Profile.objects.select_related("user").prefetch_related("skills"),
-            public_id=self.kwargs["public_id"],
-            user__is_active=True,
-        )
-
 class MyProfileView(generics.RetrieveUpdateAPIView):
     """
     Retrieve or update the authenticated user's own profile.
