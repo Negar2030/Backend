@@ -639,6 +639,7 @@ class PublicPartnerSerializer(serializers.ModelSerializer):
             'job_title',
             'skills',
             'avatar',
+            'contact_links',
             'open_to_collaboration',
             'collaboration_description',
             'open_to_mentoring',
