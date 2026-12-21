@@ -107,23 +107,20 @@ class UserRegistrationSerializer(serializers.Serializer):
         return user
 
 class UserLoginSerializer(serializers.Serializer):
-    email = serializers.EmailField(required=True)
-    password = serializers.CharField(
-        write_only=True,
-        required=True,
-        style={'input_type': 'password'},
-    )
+    email = serializers.EmailField(required=False)
+    username = serializers.CharField(required=False, max_length=150)
+    password = serializers.CharField(write_only=True, required=True, trim_whitespace=False, style={'input_type': 'password'})
 
     def validate(self, attrs):
-        email = attrs.get('email', '').strip().lower()
-        password = attrs.get('password', '')
-
-        user = User.objects.filter(email__iexact=email).first()
-
-        # Generic authentication failure message to prevent account enumeration
-        if user is None or not user.check_password(password) or not user.is_active:
-            raise serializers.ValidationError("Invalid email or password.")
-
+        email = attrs.get('email')
+        username = attrs.get('username')
+        if bool(email) == bool(username):
+            raise serializers.ValidationError("Provide either email or username.")
+        users = User.objects.filter(email__iexact=email) if email else User.objects.filter(username__iexact=username)
+        matches = list(users[:2])
+        user = matches[0] if len(matches) == 1 else None
+        if user is None or not user.check_password(attrs['password']) or not user.is_active:
+            raise serializers.ValidationError("Invalid credentials.")
         attrs['user'] = user
         return attrs
 

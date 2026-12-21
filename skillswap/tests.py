@@ -66,6 +66,21 @@ class SkillSwapAPITests(APITestCase):
     # Authentication
     # -------------------------
 
+    def test_guest_can_browse_people_without_private_fields(self):
+        profile = self.create_profile(self.other_user, True, ['Python'])
+        profile.additional_information = 'private note'
+        profile.save()
+        self.client.force_authenticate(user=None)
+        response = self.client.get(self.people_url, {'search': 'Python'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        person = response.data['results'][0]
+        self.assertEqual(person['username'], self.other_user.username)
+        self.assertNotIn('email', person)
+        self.assertIsNone(person['additional_information'])
+        detail = self.client.get(reverse('skillswap-person-detail', args=[profile.public_id]))
+        self.assertEqual(detail.status_code, status.HTTP_200_OK)
+        self.assertIsNone(detail.data['additional_information'])
+
     def test_entries_require_authentication(self):
         self.client.force_authenticate(user=None)
 
