@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from projects.models import Project
-from .models import Conversation, Message
+from .models import Conversation, Message, UserBlock
 
 User = get_user_model()
 
@@ -58,6 +58,8 @@ class ConversationListSerializer(serializers.ModelSerializer):
     project = ChatProjectSerializer(read_only=True)
     last_message = serializers.SerializerMethodField()
     unread_count = serializers.SerializerMethodField()
+    is_blocked_by_me = serializers.SerializerMethodField()
+    has_blocked_me = serializers.SerializerMethodField()
 
     class Meta:
         model = Conversation
@@ -67,9 +69,29 @@ class ConversationListSerializer(serializers.ModelSerializer):
             'project',
             'last_message',
             'unread_count',
+            'is_blocked_by_me',
+            'has_blocked_me',
             'updated_at',
             'created_at',
         ]
+
+    def get_is_blocked_by_me(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated:
+            return False
+        other = obj.participants.exclude(id=request.user.id).first()
+        if not other:
+            return False
+        return UserBlock.objects.filter(blocker=request.user, blocked=other).exists()
+
+    def get_has_blocked_me(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated:
+            return False
+        other = obj.participants.exclude(id=request.user.id).first()
+        if not other:
+            return False
+        return UserBlock.objects.filter(blocker=other, blocked=request.user).exists()
 
     def get_other_participant(self, obj):
         request = self.context.get('request')
@@ -99,6 +121,33 @@ class ConversationListSerializer(serializers.ModelSerializer):
             return 0
         return obj.messages.filter(is_read=False).exclude(sender=request.user).count()
 
+    def get_last_message(self, obj):
+        request = self.context.get('request')
+        qs = obj.messages.order_by('-created_at')
+        if request and request.user.is_authenticated:
+            qs = qs.exclude(deleted_by=request.user)
+        last = qs.first()
+        if last:
+            return {
+                'id': last.id,
+                'content': last.content,
+                'sender_id': last.sender_id,
+                'created_at': last.created_at,
+                'is_read': last.is_read,
+            }
+        return None
+
+    def get_unread_count(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated:
+            return 0
+        return (
+            obj.messages
+            .filter(is_read=False)
+            .exclude(sender=request.user)
+            .exclude(deleted_by=request.user)
+            .count()
+        )
 
 class CreateConversationSerializer(serializers.Serializer):
     # The frontend only sees public UUIDs (profile.public_id, project.public_id),
