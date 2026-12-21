@@ -5,6 +5,8 @@ urlpatterns = [
     path("conversations/", views.ConversationListView.as_view(), name="chat-conversations"),
     path("conversations/<int:pk>/", views.ConversationDetailView.as_view(), name="chat-conversation-detail"),
     path("conversations/<int:conversation_id>/messages/", views.MessageListCreateView.as_view(), name="chat-messages"),
+    path("conversations/<int:conversation_id>/messages/<int:message_id>/", views.MessageDeleteView.as_view(), name="chat-message-delete"),
     path("conversations/<int:conversation_id>/read/", views.MarkMessagesReadView.as_view(), name="chat-mark-read"),
     path("unread-count/", views.TotalUnreadCountView.as_view(), name="chat-unread-count"),
+    path("users/<int:user_id>/block/", views.BlockUserView.as_view(), name="chat-block-user"),
 ]

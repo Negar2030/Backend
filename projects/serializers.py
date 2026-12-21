@@ -39,6 +39,7 @@ class ProjectMemberSerializer(serializers.ModelSerializer):
             'public_id': str(profile.public_id) if profile else None,
             'username': obj.user.username,
             'name': profile.name if profile else '',
+            'avatar': profile.avatar.url if profile and profile.avatar else None,
         }
 
 
@@ -89,6 +90,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             'public_id': str(profile.public_id) if profile else None,
             'username': obj.creator.username,
             'name': profile.name if profile else '',
+            'avatar': profile.avatar.url if profile and profile.avatar else None,
         }
 
     def validate_skills(self, skills):
