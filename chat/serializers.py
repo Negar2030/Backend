@@ -9,10 +9,22 @@ User = get_user_model()
 class ParticipantSerializer(serializers.ModelSerializer):
     display_name = serializers.SerializerMethodField()
     avatar_display = serializers.SerializerMethodField()
+    public_id = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'display_name', 'avatar_display']
+        fields = [
+            'id',
+            'username',
+            'email',
+            'display_name',
+            'avatar_display',
+            'public_id',
+        ]
+
+    def get_public_id(self, obj):
+        profile = getattr(obj, 'profile', None)
+        return str(profile.public_id) if profile else None
 
     def get_display_name(self, obj):
         profile = getattr(obj, 'profile', None)
