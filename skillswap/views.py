@@ -3,7 +3,7 @@ from django.db.models import Q, Prefetch
 
 from rest_framework.response import Response
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.pagination import PageNumberPagination
 
 from users.models import Profile
@@ -48,7 +48,8 @@ class SkillSwapPeoplePagination(PageNumberPagination):
 
 class SkillSwapPeopleListView(generics.GenericAPIView):
     serializer_class = SkillSwapPersonSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
     pagination_class = SkillSwapPeoplePagination
 
     def get(self, request, *args, **kwargs):
@@ -186,8 +187,7 @@ class SkillSwapPeopleListView(generics.GenericAPIView):
                     if profile else False
                 ),
                 'additional_information': (
-                    profile.additional_information
-                    if profile else None
+                    None
                 ),
             })
 
@@ -209,7 +209,8 @@ class SkillSwapPeopleListView(generics.GenericAPIView):
 
 class SkillSwapPersonDetailView(generics.RetrieveAPIView):
     serializer_class = SkillSwapPersonSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
     lookup_field = 'public_id'
 
     def get_queryset(self):
@@ -261,7 +262,7 @@ class SkillSwapPersonDetailView(generics.RetrieveAPIView):
                 if profile.avatar else None
             ),
             'open_to_mentoring': profile.open_to_mentoring,
-            'additional_information': profile.additional_information,
+            'additional_information': None,
         }
 
         serializer = self.get_serializer(data)
