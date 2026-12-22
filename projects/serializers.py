@@ -34,17 +34,26 @@ class ProjectMemberSerializer(serializers.ModelSerializer):
 
     def get_user(self, obj):
         profile = getattr(obj.user, 'profile', None)
+        avatar_url = None
+        if profile and profile.avatar:
+            request = self.context.get('request')
+            avatar_url = (
+                request.build_absolute_uri(profile.avatar.url)
+                if request
+                else profile.avatar.url
+            )
 
         return {
             'public_id': str(profile.public_id) if profile else None,
             'username': obj.user.username,
             'name': profile.name if profile else '',
-            'avatar': profile.avatar.url if profile and profile.avatar else None,
+            'avatar': avatar_url,
         }
 
 
 class ProjectSerializer(serializers.ModelSerializer):
     creator = serializers.SerializerMethodField()
+    avatar = serializers.ImageField(required=False, allow_null=True)
     skills = SkillNamesField(
         child=serializers.CharField(
             max_length=100,
@@ -64,6 +73,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             'title',
             'goal',
             'description',
+            'avatar',
             'creator',
             'capacity',
             'accepted_count',
@@ -85,12 +95,20 @@ class ProjectSerializer(serializers.ModelSerializer):
 
     def get_creator(self, obj):
         profile = getattr(obj.creator, 'profile', None)
+        avatar_url = None
+        if profile and profile.avatar:
+            request = self.context.get('request')
+            avatar_url = (
+                request.build_absolute_uri(profile.avatar.url)
+                if request
+                else profile.avatar.url
+            )
 
         return {
             'public_id': str(profile.public_id) if profile else None,
             'username': obj.creator.username,
             'name': profile.name if profile else '',
-            'avatar': profile.avatar.url if profile and profile.avatar else None,
+            'avatar': avatar_url,
         }
 
     def validate_skills(self, skills):

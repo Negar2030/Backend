@@ -68,6 +68,12 @@ class Project(models.Model):
     title = models.CharField(max_length=255, verbose_name="Project Title")
     goal = models.TextField(verbose_name="Project Goal")
     description = models.TextField(blank=True, verbose_name="Project Description")
+    avatar = models.ImageField(
+        upload_to="project_avatars/",
+        blank=True,
+        null=True,
+        verbose_name="Project Avatar",
+    )
     creator = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

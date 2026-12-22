@@ -178,7 +178,7 @@ class SkillSwapPeopleListView(generics.GenericAPIView):
                 'mentoring_skills': mentoring_skills,
                 'learning_needs': learning_needs,
                 'avatar': (
-                    profile.avatar.url
+                    request.build_absolute_uri(profile.avatar.url)
                     if profile and profile.avatar
                     else None
                 ),
@@ -258,8 +258,9 @@ class SkillSwapPersonDetailView(generics.RetrieveAPIView):
                 for entry in entries
             ],
             'avatar': (
-                profile.avatar.url
-                if profile.avatar else None
+                request.build_absolute_uri(profile.avatar.url)
+                if profile.avatar
+                else None
             ),
             'open_to_mentoring': profile.open_to_mentoring,
             'additional_information': None,
