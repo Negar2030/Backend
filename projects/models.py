@@ -74,6 +74,7 @@ class Project(models.Model):
         null=True,
         verbose_name="Project Avatar",
     )
+    cover_id = models.PositiveSmallIntegerField(null=True, blank=True)
     creator = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
