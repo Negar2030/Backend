@@ -54,6 +54,12 @@ class ProjectMemberSerializer(serializers.ModelSerializer):
 class ProjectSerializer(serializers.ModelSerializer):
     creator = serializers.SerializerMethodField()
     avatar = serializers.ImageField(required=False, allow_null=True)
+    cover_id = serializers.IntegerField(required=False, allow_null=True, min_value=0, max_value=11)
+
+    def validate_avatar(self, value):
+        if value and value.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError("Maximum image size is 5 MB.")
+        return value
     skills = SkillNamesField(
         child=serializers.CharField(
             max_length=100,
@@ -74,6 +80,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             'goal',
             'description',
             'avatar',
+            'cover_id',
             'creator',
             'capacity',
             'accepted_count',
